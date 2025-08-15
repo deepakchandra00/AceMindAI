@@ -15,7 +15,6 @@ import asyncio
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 import json
 import random
-import aioredis
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 import feedparser
 import requests
