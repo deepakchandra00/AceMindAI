@@ -167,7 +167,7 @@ class AILearningAPITester:
 
     def test_generate_concepts(self):
         """Test generating concept shorts"""
-        success, response = self.run_test("Generate Concepts", "POST", "concept-shorts/generate", 200, params={"exam_type": "UPSC"})
+        success, response = self.run_test("Generate Concepts", "POST", "concept-shorts/generate?exam_type=UPSC", 200)
         if success:
             concepts = response.get('concepts', [])
             print(f"   Generated {len(concepts)} concepts")
