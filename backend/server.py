@@ -203,9 +203,9 @@ class NewsItem(BaseModel):
 async def init_redis():
     global redis
     try:
-        redis = aioredis.from_url("redis://localhost:6379", decode_responses=True)
-        await redis.ping()
-        logging.info("Redis connected successfully")
+        # For now, we'll use in-memory storage instead of Redis
+        redis = None
+        logging.info("Using in-memory storage for real-time features")
     except Exception as e:
         logging.warning(f"Redis connection failed: {e}. Using in-memory storage.")
         redis = None
