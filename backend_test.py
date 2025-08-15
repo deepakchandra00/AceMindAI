@@ -296,6 +296,13 @@ def main():
         ("Dashboard", tester.test_get_dashboard),
         ("Generate Concepts", tester.test_generate_concepts),
         ("Get Concepts", tester.test_get_concepts),
+        ("Adaptive Quiz", tester.test_adaptive_quiz),
+        ("Daily Quiz", tester.test_daily_quiz),
+        ("Live Quizzes", tester.test_live_quizzes),
+        ("Create Group Quiz", tester.test_create_group_quiz),
+        ("Current Affairs News", tester.test_current_affairs_news),
+        ("Generate News MCQs", tester.test_generate_news_mcqs),
+        ("Daily Leaderboard", tester.test_daily_leaderboard),
     ]
     
     failed_tests = []
