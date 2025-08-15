@@ -184,6 +184,100 @@ class AILearningAPITester:
             return True, response
         return False, {}
 
+    def test_adaptive_quiz(self):
+        """Test adaptive quiz generation based on weak areas"""
+        if not self.user_id:
+            print("❌ No user ID available for adaptive quiz")
+            return False, {}
+        
+        success, response = self.run_test("Generate Adaptive Quiz", "POST", f"quiz/adaptive/{self.user_id}?exam_type=UPSC&num_questions=3", 200)
+        if success and 'quiz_id' in response:
+            print(f"   Generated adaptive quiz with ID: {response['quiz_id']}")
+            print(f"   Weak topics targeted: {response.get('weak_topics', [])}")
+            print(f"   Number of questions: {len(response.get('questions', []))}")
+            return True, response
+        return False, {}
+
+    def test_daily_quiz(self):
+        """Test daily grand quiz"""
+        success, response = self.run_test("Get Daily Quiz", "GET", "quiz/daily", 200)
+        if success and response:
+            print(f"   Daily quiz title: {response.get('title', 'N/A')}")
+            print(f"   Questions: {len(response.get('questions', []))}")
+            print(f"   Duration: {response.get('duration_minutes', 0)} minutes")
+            print(f"   Participants: {len(response.get('participants', []))}")
+            return True, response
+        return False, {}
+
+    def test_live_quizzes(self):
+        """Test getting active live quizzes"""
+        success, response = self.run_test("Get Live Quizzes", "GET", "quiz/live", 200)
+        if success:
+            print(f"   Found {len(response)} active live quizzes")
+            if response:
+                print(f"   Sample quiz: {response[0].get('title', 'N/A')}")
+            return True, response
+        return False, {}
+
+    def test_create_group_quiz(self):
+        """Test creating group quiz"""
+        if not self.user_id:
+            print("❌ No user ID available for group quiz creation")
+            return False, {}
+
+        group_quiz_data = {
+            "creator_id": self.user_id,
+            "title": "Test Group Challenge",
+            "exam_type": "UPSC",
+            "topic": "History",
+            "difficulty": "medium",
+            "num_questions": 3,
+            "max_participants": 5
+        }
+        
+        success, response = self.run_test("Create Group Quiz", "POST", "quiz/group/create", 200, data=group_quiz_data)
+        if success and 'quiz_id' in response:
+            print(f"   Created group quiz with ID: {response['quiz_id']}")
+            print(f"   Room ID: {response.get('room_id', 'N/A')}")
+            print(f"   Duration: {response.get('duration_minutes', 0)} minutes")
+            return True, response
+        return False, {}
+
+    def test_current_affairs_news(self):
+        """Test getting current affairs news"""
+        success, response = self.run_test("Get Current Affairs", "GET", "news/current-affairs", 200)
+        if success:
+            print(f"   Retrieved {len(response)} news items")
+            if response:
+                print(f"   Sample news: {response[0].get('title', 'N/A')[:50]}...")
+            return True, response
+        return False, {}
+
+    def test_generate_news_mcqs(self):
+        """Test generating MCQs from current news"""
+        success, response = self.run_test("Generate News MCQs", "POST", "news/generate-mcqs?num_questions=3", 200)
+        if success and 'questions' in response:
+            questions = response['questions']
+            print(f"   Generated {len(questions)} news-based questions")
+            print(f"   News sources used: {response.get('news_sources', 0)}")
+            if questions:
+                print(f"   Sample question: {questions[0].get('question_text', 'N/A')[:50]}...")
+            return True, response
+        return False, {}
+
+    def test_daily_leaderboard(self):
+        """Test getting daily leaderboard"""
+        success, response = self.run_test("Get Daily Leaderboard", "GET", "leaderboard/daily", 200)
+        if success:
+            leaderboard = response.get('leaderboard', [])
+            print(f"   Leaderboard entries: {len(leaderboard)}")
+            print(f"   Total participants: {response.get('total_participants', 0)}")
+            if leaderboard:
+                top_user = leaderboard[0]
+                print(f"   Top user: {top_user.get('name', 'N/A')} with {top_user.get('points', 0)} points")
+            return True, response
+        return False, {}
+
 def main():
     print("🚀 Starting AI Micro-Learning Backend API Tests")
     print("=" * 60)
