@@ -252,12 +252,12 @@ function App() {
 
                     <div className="space-y-2">
                       <Label htmlFor="topic-select" className="text-sm font-medium">Topic (Optional)</Label>
-                      <Select value={selectedTopic} onValueChange={setSelectedTopic}>
+                      <Select value={selectedTopic || undefined} onValueChange={(value) => setSelectedTopic(value || '')}>
                         <SelectTrigger>
                           <SelectValue placeholder="Select topic" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">All Topics</SelectItem>
+                          <SelectItem value="all">All Topics</SelectItem>
                           {topics.map((topic) => (
                             <SelectItem key={topic} value={topic}>{topic}</SelectItem>
                           ))}
