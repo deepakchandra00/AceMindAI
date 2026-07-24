@@ -1,0 +1,98 @@
+[
+  {
+    "endpoint": "/auth/login",
+    "method": "POST",
+    "status": "✅ PASS",
+    "message": "Login successful",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:31.561Z"
+  },
+  {
+    "endpoint": "/auth/me",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "User: admin@acemind.ai",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:32.051Z"
+  },
+  {
+    "endpoint": "/questions",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Found 20 questions",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:32.792Z"
+  },
+  {
+    "endpoint": "/questions/generate",
+    "method": "POST",
+    "status": "✅ PASS",
+    "message": "Generated 1 questions",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:33.527Z"
+  },
+  {
+    "endpoint": "/questions",
+    "method": "POST",
+    "status": "✅ PASS",
+    "message": "Created question ID: 825",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:34.021Z"
+  },
+  {
+    "endpoint": "/tests",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Found 20 tests",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:34.761Z"
+  },
+  {
+    "endpoint": "/tests",
+    "method": "POST",
+    "status": "✅ PASS",
+    "message": "Created test ID: 52",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:35.986Z"
+  },
+  {
+    "endpoint": "/institutes",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Found 17 institutes",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:36.576Z"
+  },
+  {
+    "endpoint": "/institutes",
+    "method": "POST",
+    "status": "✅ PASS",
+    "message": "Created institute ID: 34",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:36.826Z"
+  },
+  {
+    "endpoint": "/analytics",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Endpoint accessible",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:37.073Z"
+  },
+  {
+    "endpoint": "/crawling/status",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Endpoint accessible",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:39.021Z"
+  },
+  {
+    "endpoint": "/users",
+    "method": "GET",
+    "status": "✅ PASS",
+    "message": "Endpoint accessible",
+    "error": null,
+    "timestamp": "2025-08-17T12:30:39.762Z"
+  }
+]

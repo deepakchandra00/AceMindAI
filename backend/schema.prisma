@@ -1,0 +1,740 @@
+// AI Micro-Learning App (India Edition) - Comprehensive Prisma schema
+// Provider: PostgreSQL (set DATABASE_URL in env)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+///////////////////////
+// Enums
+///////////////////////
+enum Role {
+  USER
+  ADMIN
+  INSTRUCTOR
+  COACH
+  SUPER_ADMIN
+}
+
+enum ExamCategory {
+  UPSC
+  SSC
+  BANKING
+  RAILWAYS
+  IIT_JEE
+  NEET
+  AIIMS
+  CAT
+  GATE
+  CLAT
+  STATE_PSC
+  OTHER
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum QuestionType {
+  MCQ
+  INTEGER
+  TEXT
+  ASSERTION_REASON
+  CASE_STUDY
+  CODING
+}
+
+enum ContentFormat {
+  TEXT
+  AUDIO
+  VIDEO
+  PDF
+  IMAGE
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  CANCELLED
+  TRIAL
+  EXPIRED
+}
+
+enum Currency {
+  INR
+  USD
+}
+
+enum LeaderboardPeriod {
+  DAILY
+  WEEKLY
+  MONTHLY
+  ALL_TIME
+}
+
+///////////////////////
+// Core user models
+///////////////////////
+model User {
+  id                 String                @id @default(cuid())
+  name               String?
+  email              String?               @unique
+  phone              String?               @unique
+  passwordHash       String?
+  role               Role                  @default(USER)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  profile            UserProfile?
+  mediaFiles         MediaFile[]           @relation("UploadedFiles")
+  bookmarks          Bookmark[]
+  shares             ShareActivity[]
+  quizAttempts       QuizAttempt[]
+  mockAttempts       MockTestAttempt[]
+  questionAttempts   UserQuestionAttempt[]
+  flashcardProgress  UserFlashcardProgress[]
+  badges             UserBadge[]
+  pointsTransactions PointsTransaction[]
+  referralsSent      Referral[]            @relation("Referrer")
+  referralsReceived  Referral[]            @relation("Referred")
+  subscriptions      Subscription[]
+  payments           PaymentTransaction[]
+  notifications      Notification[]
+  analyticsEvents    AnalyticsEvent[]
+  examProfiles       UserExamProfile[]
+  leaderboardEntries LeaderboardEntry[]
+  createdExams       Exam[]
+  createdLessons     Lesson[]
+  createdQuestions   Question[]
+  createdQuizzes     Quiz[]
+  createdMockTests   MockTest[]
+  reportedFlags      ContentFlag[]
+  learningPlans      LearningPlan[]
+}
+
+model UserProfile {
+  id            String     @id @default(cuid())
+  user          User       @relation(fields: [userId], references: [id])
+  userId        String     @unique
+  bio           String?
+  avatar        MediaFile? @relation(fields: [avatarId], references: [id])
+  avatarId      String?
+  language      Language?  @relation(fields: [languageId], references: [id])
+  languageId    String?
+  timezone      String?    // e.g. "Asia/Kolkata"
+  city          String?
+  state         String?
+  education     String?
+  preferences   Json?      // UI preferences, feed settings, topics of interest
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model Language {
+  id           String        @id @default(cuid())
+  code         String        @unique // e.g. "en", "hi"
+  name         String
+  users        UserProfile[]
+  lessons      Lesson[]
+  newsSources  NewsSource[]
+}
+
+///////////////////////
+// Media & Files
+///////////////////////
+model MediaFile {
+  id             String        @id @default(cuid())
+  url            String
+  filename       String?
+  mimeType       String?
+  size           Int?
+  uploadedBy     User?         @relation("UploadedFiles", fields: [uploadedById], references: [id])
+  uploadedById   String?
+  createdAt      DateTime      @default(now())
+  meta           Json?
+  userProfiles   UserProfile[]
+  lessonContents LessonContent[]
+  newsItems      NewsItem[]
+  badges         Badge[]
+}
+
+///////////////////////
+// Exams, Papers, Topics
+///////////////////////
+model Exam {
+  id               String            @id @default(cuid())
+  name             String
+  slug             String            @unique
+  category         ExamCategory
+  description      String?
+  syllabus         Json?             // structured syllabus JSON
+  isActive         Boolean           @default(true)
+  createdBy        User?             @relation(fields: [createdById], references: [id])
+  createdById      String?
+  papers           ExamPaper[]
+  lessons          Lesson[]
+  questions        Question[]
+  mockTests        MockTest[]
+  quizzes          Quiz[]
+  userProfiles     UserExamProfile[]
+  dailyDigests     DailyDigest[]
+  leaderboardEntries LeaderboardEntry[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+}
+
+model ExamPaper {
+  id            String     @id @default(cuid())
+  exam          Exam       @relation(fields: [examId], references: [id])
+  examId        String
+  year          Int
+  session       String?    // e.g., "Prelims", "Mains", "Session 1"
+  sourceUrl     String?    // original PDF or source link
+  createdAt     DateTime   @default(now())
+  questions     Question[]
+  
+  @@unique([examId, year, session], name: "exam_year_session_unique")
+}
+
+model Topic {
+  id        String     @id @default(cuid())
+  name      String
+  slug      String     @unique
+  parentId  String?    // optional parent topic
+  meta      Json?
+  lessons   Lesson[]
+  questions Question[]
+}
+
+///////////////////////
+// Lessons & Content
+///////////////////////
+model Lesson {
+  id            String          @id @default(cuid())
+  title         String
+  slug          String?         @unique
+  summary       String?
+  exam          Exam?           @relation(fields: [examId], references: [id])
+  examId        String?
+  topic         Topic?          @relation(fields: [topicId], references: [id])
+  topicId       String?
+  durationSec   Int?            // estimated time in seconds
+  difficulty    Difficulty?
+  language      Language?       @relation(fields: [languageId], references: [id])
+  languageId    String?
+  isPublished   Boolean         @default(false)
+  isPremium     Boolean         @default(false)
+  createdBy     User?           @relation(fields: [createdById], references: [id])
+  createdById   String?
+  contents      LessonContent[]
+  flashcards    Flashcard[]
+  partnerContents PartnerContent[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  meta          Json?
+}
+
+model LessonContent {
+  id         String        @id @default(cuid())
+  lesson     Lesson        @relation(fields: [lessonId], references: [id])
+  lessonId   String
+  format     ContentFormat
+  text       String?       // for TEXT/PDF transcripts or plain text
+  media      MediaFile?    @relation(fields: [mediaId], references: [id])
+  mediaId    String?
+  transcript String?
+  position   Int           @default(0)
+  createdAt  DateTime      @default(now())
+  meta       Json?
+}
+
+model Flashcard {
+  id         String                  @id @default(cuid())
+  lesson     Lesson?                 @relation(fields: [lessonId], references: [id])
+  lessonId   String?
+  front      String
+  back       String
+  tags       Json?
+  isActive   Boolean                 @default(true)
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+  userProgress UserFlashcardProgress[]
+}
+
+model UserFlashcardProgress {
+  id             String    @id @default(cuid())
+  user           User      @relation(fields: [userId], references: [id])
+  userId         String
+  flashcard      Flashcard @relation(fields: [flashcardId], references: [id])
+  flashcardId    String
+  ease           Int?      // for spaced repetition algorithm
+  repetition     Int?      @default(0)
+  dueAt          DateTime?
+  lastReviewedAt DateTime?
+  createdAt      DateTime  @default(now())
+  
+  @@unique([userId, flashcardId])
+}
+
+///////////////////////
+// Questions & Quizzes
+///////////////////////
+model Question {
+  id             String                    @id @default(cuid())
+  exam           Exam?                     @relation(fields: [examId], references: [id])
+  examId         String?
+  examPaper      ExamPaper?                @relation(fields: [examPaperId], references: [id])
+  examPaperId    String?
+  topic          Topic?                    @relation(fields: [topicId], references: [id])
+  topicId        String?
+  title          String                    // short representation or stem
+  body           String?                   // full question statement
+  questionType   QuestionType              @default(MCQ)
+  difficulty     Difficulty?
+  marks          Float?                    // if applicable
+  isAIgenerated  Boolean                   @default(false)
+  tags           Json?
+  explanation    String?                   // main explanation text (AI-generated or human)
+  createdBy      User?                     @relation(fields: [createdById], references: [id])
+  createdById    String?
+  answerOptions  AnswerOption[]
+  quizQuestions  QuizQuestion[]
+  mockTestQuestions MockTestQuestion[]
+  userAttempts   UserQuestionAttempt[]
+  mockAttempts   MockTestQuestionAttempt[]
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  meta           Json?
+}
+
+model AnswerOption {
+  id         String   @id @default(cuid())
+  question   Question @relation(fields: [questionId], references: [id])
+  questionId String
+  content    String
+  order      Int      @default(0)
+  isCorrect  Boolean  @default(false)
+}
+
+model Quiz {
+  id          String         @id @default(cuid())
+  title       String
+  description String?
+  exam        Exam?          @relation(fields: [examId], references: [id])
+  examId      String?
+  durationMin Int?           // total duration in minutes (optional)
+  shuffle     Boolean        @default(true)
+  isPublic    Boolean        @default(true)
+  isPremium   Boolean        @default(false)
+  createdBy   User?          @relation(fields: [createdById], references: [id])
+  createdById String?
+  questions   QuizQuestion[]
+  attempts    QuizAttempt[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  meta        Json?
+}
+
+model QuizQuestion {
+  id         String   @id @default(cuid())
+  quiz       Quiz     @relation(fields: [quizId], references: [id])
+  quizId     String
+  question   Question @relation(fields: [questionId], references: [id])
+  questionId String
+  position   Int      @default(0)
+  section    String?
+  
+  @@unique([quizId, position])
+}
+
+model QuizAttempt {
+  id               String                @id @default(cuid())
+  quiz             Quiz                  @relation(fields: [quizId], references: [id])
+  quizId           String
+  user             User                  @relation(fields: [userId], references: [id])
+  userId           String
+  startedAt        DateTime              @default(now())
+  completedAt      DateTime?
+  score            Float?
+  rawResult        Json?                 // detailed answers/time taken/etc
+  createdAt        DateTime              @default(now())
+  meta             Json?
+  questionAttempts UserQuestionAttempt[]
+}
+
+model UserQuestionAttempt {
+  id               String       @id @default(cuid())
+  user             User         @relation(fields: [userId], references: [id])
+  userId           String
+  question         Question     @relation(fields: [questionId], references: [id])
+  questionId       String
+  selectedOptionId String?      // reference to AnswerOption.id for single-select MCQ
+  selectedOptions  Json?        // flexible for multi-select or coding responses
+  isCorrect        Boolean?
+  timeTakenSeconds Int?
+  attemptAt        DateTime     @default(now())
+  explanationSeen  Boolean      @default(false)
+  quizAttempt      QuizAttempt? @relation(fields: [quizAttemptId], references: [id])
+  quizAttemptId    String?
+  meta             Json?
+  
+  @@index([userId, questionId])
+}
+
+///////////////////////
+// Mock Tests
+///////////////////////
+model MockTest {
+  id          String               @id @default(cuid())
+  title       String
+  exam        Exam?                @relation(fields: [examId], references: [id])
+  examId      String?
+  config      Json?                // sections: [{name, durationMin, marks}], rules
+  isPremium   Boolean              @default(false)
+  createdBy   User?                @relation(fields: [createdById], references: [id])
+  createdById String?
+  questions   MockTestQuestion[]
+  attempts    MockTestAttempt[]
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+}
+
+model MockTestQuestion {
+  id         String   @id @default(cuid())
+  mockTest   MockTest @relation(fields: [mockTestId], references: [id])
+  mockTestId String
+  question   Question @relation(fields: [questionId], references: [id])
+  questionId String
+  section    String?
+  position   Int      @default(0)
+  
+  @@unique([mockTestId, position])
+}
+
+model MockTestAttempt {
+  id               String                    @id @default(cuid())
+  mockTest         MockTest                  @relation(fields: [mockTestId], references: [id])
+  mockTestId       String
+  user             User                      @relation(fields: [userId], references: [id])
+  userId           String
+  startedAt        DateTime                  @default(now())
+  completedAt      DateTime?
+  score            Float?
+  rawResult        Json?
+  questionAttempts MockTestQuestionAttempt[]
+  createdAt        DateTime                  @default(now())
+  meta             Json?
+}
+
+model MockTestQuestionAttempt {
+  id               String          @id @default(cuid())
+  mockAttempt      MockTestAttempt @relation(fields: [mockAttemptId], references: [id])
+  mockAttemptId    String
+  question         Question        @relation(fields: [questionId], references: [id])
+  questionId       String
+  selectedOptionId String?
+  selectedOptions  Json?
+  isCorrect        Boolean?
+  timeTakenSeconds Int?
+  position         Int?
+  meta             Json?
+}
+
+///////////////////////
+// Personalization & Study Plans
+///////////////////////
+model UserExamProfile {
+  id           String    @id @default(cuid())
+  user         User      @relation(fields: [userId], references: [id])
+  userId       String
+  exam         Exam      @relation(fields: [examId], references: [id])
+  examId       String
+  targetDate   DateTime?
+  dailyGoalMin Int?      // daily minutes goal
+  progress     Json?     // progressive stats, mastery per topic
+  lastActiveAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  
+  @@unique([userId, examId])
+}
+
+model LearningPlan {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  title     String
+  examId    String?  // optional target exam
+  config    Json     // generated day-by-day tasks
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+///////////////////////
+// Bookmarks & Sharing
+///////////////////////
+model Bookmark {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  targetType String   // e.g., "Lesson", "Question", "Quiz", "NewsItem"
+  targetId   String
+  note       String?
+  createdAt  DateTime @default(now())
+  
+  @@index([userId, targetType, targetId])
+}
+
+model ShareActivity {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  targetType String
+  targetId   String
+  platform   String?  // e.g., "whatsapp", "telegram", "instagram"
+  createdAt  DateTime @default(now())
+  meta       Json?
+}
+
+///////////////////////
+// Current Affairs & News
+///////////////////////
+model NewsSource {
+  id         String     @id @default(cuid())
+  name       String
+  url        String?
+  language   Language?  @relation(fields: [languageId], references: [id])
+  languageId String?
+  createdAt  DateTime   @default(now())
+  newsItems  NewsItem[]
+}
+
+model NewsItem {
+  id           String      @id @default(cuid())
+  title        String
+  summary      String?
+  content      String?
+  source       NewsSource? @relation(fields: [sourceId], references: [id])
+  sourceId     String?
+  category     String?     // e.g., Economy, Politics
+  examRelevant Boolean     @default(false)
+  tags         Json?
+  publishedAt  DateTime?
+  media        MediaFile?  @relation(fields: [mediaId], references: [id])
+  mediaId      String?
+  createdAt    DateTime    @default(now())
+  meta         Json?
+}
+
+model DailyDigest {
+  id        String   @id @default(cuid())
+  date      DateTime
+  exam      Exam?    @relation(fields: [examId], references: [id])
+  examId    String?
+  items     Json     // array of NewsItem ids or summaries
+  createdAt DateTime @default(now())
+  
+  @@unique([date, examId])
+}
+
+///////////////////////
+// Gamification & Leaderboards
+///////////////////////
+model Badge {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  title       String
+  description String?
+  icon        MediaFile?  @relation(fields: [iconId], references: [id])
+  iconId      String?
+  criteria    Json?       // JSON description of how to earn
+  createdAt   DateTime    @default(now())
+  userBadges  UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  badge     Badge    @relation(fields: [badgeId], references: [id])
+  badgeId   String
+  awardedAt DateTime @default(now())
+  meta      Json?
+  
+  @@unique([userId, badgeId])
+}
+
+model PointsTransaction {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  amount    Int      // positive for earn, negative for spend
+  source    String?  // e.g., "daily_streak", "referral", "purchase"
+  meta      Json?
+  createdAt DateTime @default(now())
+}
+
+model LeaderboardEntry {
+  id        String            @id @default(cuid())
+  user      User              @relation(fields: [userId], references: [id])
+  userId    String
+  period    LeaderboardPeriod
+  score     Int
+  exam      Exam?             @relation(fields: [examId], references: [id])
+  examId    String?
+  createdAt DateTime          @default(now())
+  
+  @@index([period, score])
+}
+
+///////////////////////
+// Referrals & Rewards
+///////////////////////
+model Referral {
+  id            String   @id @default(cuid())
+  referrer      User     @relation("Referrer", fields: [referrerId], references: [id])
+  referrerId    String
+  referred      User?    @relation("Referred", fields: [referredId], references: [id])
+  referredId    String?
+  referredEmail String?
+  token         String   @unique
+  status        String?  // e.g., "pending", "accepted", "rewarded"
+  rewardMeta    Json?
+  createdAt     DateTime @default(now())
+}
+
+///////////////////////
+// Payments & Subscriptions
+///////////////////////
+model SubscriptionPlan {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  name          String
+  price         Float
+  currency      Currency       @default(INR)
+  durationDays  Int
+  features      Json?
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
+}
+
+model Subscription {
+  id         String             @id @default(cuid())
+  user       User               @relation(fields: [userId], references: [id])
+  userId     String
+  plan       SubscriptionPlan   @relation(fields: [planId], references: [id])
+  planId     String
+  status     SubscriptionStatus @default(TRIAL)
+  startDate  DateTime?
+  endDate    DateTime?
+  providerId String?            // provider subscription id (stripe, razorpay etc)
+  meta       Json?
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+}
+
+model PaymentTransaction {
+  id          String        @id @default(cuid())
+  user        User          @relation(fields: [userId], references: [id])
+  userId      String
+  amount      Float
+  currency    Currency      @default(INR)
+  status      PaymentStatus @default(PENDING)
+  provider    String?       // e.g., "razorpay", "stripe"
+  providerRef String?       // provider transaction id
+  meta        Json?
+  createdAt   DateTime      @default(now())
+}
+
+///////////////////////
+// Notifications
+///////////////////////
+model Notification {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  title     String
+  body      String
+  data      Json?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+///////////////////////
+// Partners / Institutions / Admin Content
+///////////////////////
+model Institution {
+  id              String           @id @default(cuid())
+  name            String
+  slug            String           @unique
+  description     String?
+  website         String?
+  contactMeta     Json?
+  createdAt       DateTime         @default(now())
+  partnerContents PartnerContent[]
+}
+
+model PartnerContent {
+  id            String      @id @default(cuid())
+  institution   Institution @relation(fields: [institutionId], references: [id])
+  institutionId String
+  title         String
+  description   String?
+  lesson        Lesson?     @relation(fields: [lessonId], references: [id])
+  lessonId      String?
+  isSponsored   Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  meta          Json?
+}
+
+///////////////////////
+// Moderation & Flags
+///////////////////////
+model ContentFlag {
+  id         String   @id @default(cuid())
+  reporterId String?  // optional user id of reporter
+  reporter   User?    @relation(fields: [reporterId], references: [id])
+  targetType String
+  targetId   String
+  reason     String
+  resolved   Boolean  @default(false)
+  resolvedBy String?
+  createdAt  DateTime @default(now())
+  meta       Json?
+}
+
+///////////////////////
+// Analytics & Events
+///////////////////////
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+  eventType String
+  payload   Json?
+  createdAt DateTime @default(now())
+}
+
+///////////////////////
+// Settings / Admin
+///////////////////////
+model AppSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
